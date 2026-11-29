@@ -18,6 +18,12 @@
 - Question 4 asked which deletion and retention policy the showcase should use. The owner approved a five-minute reauthentication window, automatic retries for recoverable cleanup failures, a 24-hour completion target, and retention of a non-identifying completion record for 30 days. The product supplies cleanup handlers and identity removal comes last. Production products must approve their own retention policies.
 - Question 5 asked which test environment and package distribution scope to use. The owner approved fake mode by default, explicit emulator opt-in using `demo-milesoft-app-kit`, real Google checks in a separate nonproduction Firebase project with synthetic identities, existing Android and Chrome accessibility profiles, and private workspace packages with publishing disabled and internal licence and notice review. External distribution stays deferred under ADR-002 and ADR-013.
 
+**Internal v0.3.0 scope follow-up (2026-11-30)** — The owner approved
+manual cleanup for live Spark QA and retained emulator verification of
+coordinated deletion. The owner kept private OnePub distribution and
+clean registry-consumer verification in scope. The earlier packaging
+decision is superseded for this release by ADR-002 and SC-004.
+
 **Google policy follow-up** — The owner approved Firebase-managed automatic linking or replacement of sign-in methods under its documented trusted-provider rules. Google remains required on Android and web. The owner authorized nonproduction Identity Platform evaluation if the standard Firebase setup cannot meet the revised policy. Explicit user-managed linking remains deferred.
 
 ### US-1 — Register and verify an account (P1)
@@ -85,9 +91,9 @@ An account owner can confirm a sensitive action and request erasure. Test indepe
 ### Measurable Outcomes
 
 - **SC-001** — A1–A7 pass on Android and web reference profiles. A8 passes for Google on both reference platforms. Record the approved Apple and iOS deferral in internal v0.3.0 evidence. Determine Apple applicability and record separate iOS evidence before acceptance of a release that requires it.
-- **SC-002** — A3 and A9–A12 pass. Duplicate provisioning and deletion inputs each yield one logical record. All unauthenticated, cross-user, stale-authentication and privileged-field negative cases receive the expected denial. In a controlled recovery test, deletion retries automatically and completes within 24 hours of acceptance. A retention test verifies expiry 30 days after completion.
+- **SC-002** — A3 and A9–A12 pass. Duplicate provisioning and deletion inputs each yield one logical record. All unauthenticated, cross-user, stale-authentication and privileged-field negative cases receive the expected denial. In a controlled recovery test, deletion retries automatically and completes within 24 hours of acceptance. A retention test verifies expiry 30 days after completion. For internal v0.3.0, coordinated deletion is verified in the emulator. Live Spark QA uses administrative cleanup of test accounts. Self-service deletion, retries and receipts remain release requirements where applicable.
 - **SC-003** — Representative Android phone and expanded profiles and Chrome at 320 and 1280 logical pixels cover light and dark presentation and default and 200% text scaling. Required controls have meaningful names and states, remain reachable without clipped actions, and convey status beyond colour. On web, keyboard users can complete the representative flow with visible focus. Sampled text meets 4.5:1 contrast, large text and applicable non-text controls meet 3:1, and targets meet 48 × 48 logical pixels on Android and 24 × 24 CSS pixels on web or an applicable documented exception. Record automation and manual evidence and block release for confirmed critical accessibility defects.
-- **SC-004** — Required CI passes analysis, regression tests and applicable builds. Isolated authorization and lifecycle tests pass against `demo-milesoft-app-kit`. Verify that the default fake mode requires no Firebase connectivity and that missing or mismatched emulator project configuration prevents initialization. Verify workspace packages are private with `publish_to: none`. Dependency, licence and notice evidence and the owner decision identify the reviewed revision.
+- **SC-004** — Required CI passes analysis, regression tests and applicable builds. Isolated authorization and lifecycle tests pass against `demo-milesoft-app-kit`. Verify that the default fake mode requires no Firebase connectivity and that missing or mismatched emulator project configuration prevents initialization. Verify MileSoft packages target the approved private OnePub registry and that an authenticated external Flutter consumer resolves the released package graph without overrides. Dependency, licence and notice evidence and the owner decision identify the reviewed revision.
 
 ## Scope and Traceability
 

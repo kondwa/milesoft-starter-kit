@@ -63,6 +63,6 @@ stable UID and move credential state and route decisions into the host
 auth scope. Keep user data keyed by the existing UID during rollout.
 For rollback, restore the previous host adapter and compatible lockfile.
 
-Version 0.1.0 is independently versioned and private (`publish_to: none`).
+Version 0.1.0 is independently versioned and configured for the private OnePub registry.
 Distribution and package licensing require owner approval under ADR-002
 and ADR-013. See the [changelog](CHANGELOG.md).

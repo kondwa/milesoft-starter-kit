@@ -809,3 +809,39 @@ were captured under the ignored showcase build directory. The harness
 restored display size, font scale and night mode. The native sign-in,
 validation, focus and dialog checks were not run in this spot check.
 The representative Android accessibility matrix and T020 remain open.
+
+### 02.26 release follow-up — 2026-11-30
+
+**Recommendation — HOLD for internal v0.3.0.** Follow-up changes are on
+codex/02-26-release-followup. The reviewed main commit is
+79ae4dea6ecf259c8dcd6e52f3701d0235a22be2. Its tree matches PR #9 head
+8600cdd0bef18ef589f370b9a5e1f258a4af9a68.
+
+| Area | Verified evidence and disposition |
+| --- | --- |
+| Required CI and merge control | [PR #9](https://github.com/kondwa/milesoft-starter-kit/pull/9) merged after the required [Phase 0 quality job](https://github.com/kondwa/milesoft-starter-kit/actions/runs/46318729516/job/141521609360) passed all steps, including both rules suites and both builds. Main requires the same check from app 15368 with strict freshness. Prior PR #3 supplies the historical controlled red/green evidence. The uncommitted follow-up has no new PR run. |
+| Android representative accessibility | A fresh fake-mode APK built and ran on the resizable AVD. Phone at 411 by 914 dp and expanded at 731 by 549 dp passed at default/light and 200%/dark. Sign in, Create account, Reset password, Edit profile, Save and Keep editing exposed 48 dp-high targets. The pencil was 48 by 48 dp. Required-email feedback was exposed, and Keep editing returned to the editor with Save enabled. Hardware Tab focused a sign-in input. The expanded 200% run passed after correcting the harness coordinates and output decoding. Display size, font scale and night mode were restored. |
+| Android contrast | Representative rendered sign-in content colors sampled from captures were 16.31:1 for dark text on light and 14.42:1 for light text on dark. Secondary-action colors against the page were 6.14:1 and 10.93:1. Sampled field-outline colors against the page were 4.28:1 and 5.85:1. These samples cover representative controls rather than an exhaustive audit. |
+| Approved scope | The owner approved administrative cleanup for live Spark QA, retained coordinated deletion verification in the emulator and kept OnePub distribution and clean registry-consumer evidence in scope. SC-002 and SC-004 now reflect that decision. |
+| OnePub | ADR-002 records the target. Every first-party dependency edge uses the same private hosted source. Offline enforced workspace resolution, dependency boundaries and root Flutter analysis passed. All five OnePub dry runs passed with zero warnings in a disposable clean copy. A fresh external consumer with an empty cache failed because the configured registry could not resolve milesoft_firebase 0.1.0. T021 remains open. |
+| Dependency notices and independent review | The lockfile delta from PR #8 adds only flutter_dotenv 6.0.2, whose cached MIT notice was inspected in the dotenv verification. The earlier dependency findings and ADR-013 remain applicable. The owner has approved scope. No independent review of the changed access controls, credential handling and distribution policy was supplied, and GitHub lists zero submitted reviews on PR #9. The solo-maintainer ADR requires that review, plus a decision bound to the final revision. |
+| Local QA artifacts | The follow-up removes the tracked local QA environment file and three screenshots from Git's index and ignores those paths. The local copies were preserved. The earlier merged commit still contains them. |
+
+T022 remains open for the OnePub consumer, independent review, final
+candidate CI and the version-bound owner decision. No package upload,
+release tag or deployment was performed.
+
+### Published OnePub consumer verification — 2026-11-30
+
+T021 passed after the owner published the packages. A new Flutter host
+outside the workspace started with an empty Pub cache and explicitly
+resolved all five MileSoft packages at 0.1.0 from the private OnePub
+registry. The lockfile recorded hosted sources and archive hashes.
+No dependency overrides were used. The standalone public-import smoke
+test passed. All five downloaded packages included LICENSE files, and
+their library source matched the current follow-up source after newline
+normalization.
+
+T022 remains open for independent review of access controls, credential
+handling and distribution, required CI on the follow-up candidate, and
+an owner decision bound to that exact source revision.

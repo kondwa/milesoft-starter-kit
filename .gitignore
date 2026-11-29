@@ -37,3 +37,5 @@ Thumbs.db
 /apps/showcase/firebase.json
 /apps/showcase/lib/firebase_options.dart
 /apps/showcase/config/showcase.env
+/apps/showcase/showcase.env
+/apps/showcase/screenshots/
