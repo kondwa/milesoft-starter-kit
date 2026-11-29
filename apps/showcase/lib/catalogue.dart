@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:milesoft_ui/milesoft_ui.dart';
 
-import 'catalogue_core.dart';
-import 'l10n/app_localizations.dart';
+import 'package:showcase/catalogue_core.dart';
+import 'package:showcase/l10n/app_localizations.dart';
 
 class ShowcaseCatalogue extends StatelessWidget {
   const ShowcaseCatalogue({

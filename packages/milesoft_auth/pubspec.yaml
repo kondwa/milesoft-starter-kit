@@ -1,0 +1,23 @@
+name: milesoft_auth
+description: Provider-neutral identity and authentication for MileSoft applications.
+repository: https://github.com/kondwa/milesoft-starter-kit
+version: 0.1.0
+publish_to: https://onepub.dev/api/nnghuhnofl/
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+dependencies:
+  bloc: ^9.2.2
+  flutter:
+    sdk: flutter
+  material_ui: ^1.11.1
+  milesoft_core: ^0.1.0
+  milesoft_ui: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  test: ^1.32.0

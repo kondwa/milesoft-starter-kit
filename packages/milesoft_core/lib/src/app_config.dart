@@ -1,4 +1,4 @@
-import 'result.dart';
+import 'package:milesoft_core/src/result.dart';
 
 /// The runtime environments supported by product configuration.
 enum Environment { development, staging, production }

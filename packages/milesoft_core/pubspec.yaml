@@ -1,7 +1,8 @@
 name: milesoft_core
 description: Shared pure Dart capabilities for MileSoft applications.
+repository: https://github.com/kondwa/milesoft-starter-kit
 version: 0.1.0
-publish_to: none
+publish_to: https://onepub.dev/api/nnghuhnofl/
 
 environment:
   sdk: ^3.14.0

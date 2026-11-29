@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'result.dart';
+import 'package:milesoft_core/src/result.dart';
 
 /// An operation that accepts [I] and reports an outcome of type [O].
 ///

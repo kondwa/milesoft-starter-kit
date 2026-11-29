@@ -3,10 +3,17 @@ import 'dart:io';
 
 const _core = 'milesoft_core';
 const _ui = 'milesoft_ui';
+const _auth = 'milesoft_auth';
+const _firebase = 'milesoft_firebase';
+const _profile = 'milesoft_profile';
 const _showcase = 'showcase';
+const _presentationRuntime = {'bloc', 'flutter', 'material_ui', _ui};
 const _sourceRoots = {
   _core: 'packages/milesoft_core/lib/',
   _ui: 'packages/milesoft_ui/lib/',
+  _auth: 'packages/milesoft_auth/lib/',
+  _firebase: 'packages/milesoft_firebase/lib/',
+  _profile: 'packages/milesoft_profile/lib/',
   _showcase: 'apps/showcase/lib/',
 };
 
@@ -53,9 +60,18 @@ List<String> checkWorkspaceDependencies(Map<String, dynamic> graph) {
     for (final entry in packages.entries)
       if (entry.value['kind'] == 'root') entry.key,
   };
-  if (!workspace.containsAll({_core, _ui, _showcase})) {
+  if (!workspace.containsAll({
+    _core,
+    _ui,
+    _auth,
+    _profile,
+    _firebase,
+    _showcase,
+  })) {
     return [
-      'Expected milesoft_core, milesoft_ui and showcase in the workspace.',
+      'Expected milesoft_core, milesoft_ui, milesoft_auth, milesoft_firebase '
+          'milesoft_profile and showcase '
+          'in the workspace.',
     ];
   }
 
@@ -64,6 +80,46 @@ List<String> checkWorkspaceDependencies(Map<String, dynamic> graph) {
       entry.key: (entry.value['dependencies'] as List).cast<String>(),
   };
   final problems = <String>[];
+  const firebaseRuntime = {
+    _profile,
+    'cloud_firestore',
+    'cloud_functions',
+    _auth,
+    _core,
+    'firebase_auth',
+    'firebase_core',
+    'google_sign_in',
+  };
+  final firebaseDependencies =
+      (packages[_firebase]!['directDependencies'] as List)
+          .cast<String>()
+          .toSet();
+  for (final name in firebaseDependencies.difference(firebaseRuntime)) {
+    problems.add(
+      'milesoft_firebase directly depends on unapproved package $name.',
+    );
+  }
+  for (final name in firebaseRuntime.difference(firebaseDependencies)) {
+    problems.add(
+      'milesoft_firebase must declare $name as a runtime dependency.',
+    );
+  }
+  for (final name
+      in (packages[_auth]!['directDependencies'] as List).cast<String>()) {
+    if (name != _core && !_presentationRuntime.contains(name)) {
+      problems.add(
+        'milesoft_auth directly depends on unapproved package $name.',
+      );
+    }
+  }
+  for (final name
+      in (packages[_profile]!['directDependencies'] as List).cast<String>()) {
+    if (name != _core && !_presentationRuntime.contains(name)) {
+      problems.add(
+        'milesoft_profile directly depends on unapproved package $name.',
+      );
+    }
+  }
   final showcaseDependencies =
       (packages[_showcase]!['directDependencies'] as List).cast<String>();
   for (final name in {_core, _ui}) {
@@ -87,6 +143,8 @@ List<String> checkWorkspaceDependencies(Map<String, dynamic> graph) {
     if (packages[name]?['source'] == 'sdk' ||
         name.startsWith('flutter_') ||
         name == _ui ||
+        name == _auth ||
+        name == _profile ||
         name == 'material_ui' ||
         name == 'cupertino_ui' ||
         _isServicePackage(name)) {
@@ -94,8 +152,16 @@ List<String> checkWorkspaceDependencies(Map<String, dynamic> graph) {
     }
   }
   for (final name in _reachable(_ui, edges)) {
-    if (name == _core || _isServicePackage(name)) {
+    if (name == _core ||
+        name == _auth ||
+        name == _profile ||
+        _isServicePackage(name)) {
       problems.add('milesoft_ui reaches prohibited dependency $name.');
+    }
+  }
+  for (final name in _reachable(_auth, edges)) {
+    if (_isServicePackage(name)) {
+      problems.add('milesoft_auth reaches prohibited dependency $name.');
     }
   }
 
@@ -114,10 +180,13 @@ List<String> checkWorkspaceDependencies(Map<String, dynamic> graph) {
 }
 
 bool _isServicePackage(String name) =>
+    name == _firebase ||
     name == 'firebase' ||
     name.startsWith('firebase_') ||
     name == 'cloud_firestore' ||
     name == 'cloud_functions' ||
+    name == 'google_sign_in' ||
+    name.startsWith('google_sign_in_') ||
     name == 'in_app_purchase' ||
     name.startsWith('in_app_purchase_') ||
     name == 'stripe' ||
@@ -133,6 +202,8 @@ List<String> checkWorkspaceImports(Map<String, String> sources) {
     final owner = _sourceRoots.entries
         .firstWhere((package) => entry.key.startsWith(package.value))
         .key;
+    final authDomain = owner == _auth && !_isPresentation(entry.key);
+    final profileDomain = owner == _profile && !_isPresentation(entry.key);
     for (final directive in _directive.allMatches(entry.value)) {
       for (final match in _uriLiteral.allMatches(directive[1]!)) {
         final reference = match[1]!;
@@ -143,25 +214,59 @@ List<String> checkWorkspaceImports(Map<String, String> sources) {
           final forbidden = switch (owner) {
             _core =>
               target == _ui ||
+                  target == _auth ||
+                  target == _profile ||
                   target == 'flutter' ||
                   target.startsWith('flutter_') ||
                   target == 'material_ui' ||
                   target == 'cupertino_ui' ||
                   service,
-            _ui => target == _core || service,
+            _ui =>
+              target == _core ||
+                  target == _auth ||
+                  target == _profile ||
+                  service,
+            _auth =>
+              (target != _auth &&
+                      target != _core &&
+                      (authDomain || !_presentationRuntime.contains(target))) ||
+                  (authDomain && _isPresentation(uri.path)),
+            _profile =>
+              (target != _profile &&
+                      target != _core &&
+                      (profileDomain ||
+                          !_presentationRuntime.contains(target))) ||
+                  (profileDomain && _isPresentation(uri.path)),
+            _firebase =>
+              ((target == _auth || target == _profile) &&
+                      _isPresentation(uri.path)) ||
+                  target == _ui,
             _ => false,
           };
           final sharedPrivate =
-              (target == _core || target == _ui) &&
+              (target == _core ||
+                  target == _ui ||
+                  target == _auth ||
+                  target == _profile ||
+                  target == _firebase) &&
               target != owner &&
-              uri.path != '$target/$target.dart';
+              uri.path != '$target/$target.dart' &&
+              !(target == _auth &&
+                  uri.path ==
+                      'milesoft_auth/milesoft_auth_presentation.dart') &&
+              !(owner == _showcase &&
+                  uri.path == 'milesoft_auth/testing.dart') &&
+              !(target == _profile &&
+                  uri.path ==
+                      'milesoft_profile/milesoft_profile_presentation.dart');
           if (forbidden ||
               sharedPrivate ||
               (owner != _showcase && target == _showcase)) {
             problems.add('${entry.key} uses prohibited reference $reference.');
           }
         } else if (uri.scheme == 'dart') {
-          if (owner == _core && uri.path == 'ui') {
+          if ((owner == _core || profileDomain || authDomain) &&
+              uri.path == 'ui') {
             problems.add('${entry.key} uses prohibited reference $reference.');
           }
         } else {
@@ -170,6 +275,9 @@ List<String> checkWorkspaceImports(Map<String, String> sources) {
             problems.add(
               '${entry.key} uses reference outside its library: $reference.',
             );
+          } else if ((authDomain || profileDomain) &&
+              _isPresentation(resolved.path)) {
+            problems.add('${entry.key} uses prohibited reference $reference.');
           }
         }
       }
@@ -177,6 +285,11 @@ List<String> checkWorkspaceImports(Map<String, String> sources) {
   }
   return problems;
 }
+
+bool _isPresentation(String path) =>
+    path.contains('/src/presentation/') ||
+    path.endsWith('/milesoft_auth_presentation.dart') ||
+    path.endsWith('/milesoft_profile_presentation.dart');
 
 Set<String> _reachable(String root, Map<String, List<String>> edges) {
   final reached = <String>{};

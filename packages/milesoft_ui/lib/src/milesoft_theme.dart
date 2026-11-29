@@ -13,7 +13,7 @@ import 'package:material_ui/material_ui.dart'
         TextTheme,
         ThemeData;
 
-import 'tokens.dart';
+import 'package:milesoft_ui/src/tokens.dart';
 
 /// Builds Material 3 themes from MileSoft's semantic tokens.
 ///

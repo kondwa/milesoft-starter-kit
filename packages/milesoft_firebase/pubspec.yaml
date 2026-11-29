@@ -1,0 +1,25 @@
+name: milesoft_firebase
+description: Firebase adapters for MileSoft applications.
+repository: https://github.com/kondwa/milesoft-starter-kit
+version: 0.1.0
+publish_to: https://onepub.dev/api/nnghuhnofl/
+
+environment:
+  sdk: ^3.14.0
+  flutter: ">=3.50.0"
+
+resolution: workspace
+
+dependencies:
+  cloud_firestore: ^7.2.0
+  cloud_functions: ^7.1.0
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
+  google_sign_in: ^7.2.0
+  milesoft_auth: ^0.1.0
+  milesoft_core: ^0.1.0
+  milesoft_profile: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

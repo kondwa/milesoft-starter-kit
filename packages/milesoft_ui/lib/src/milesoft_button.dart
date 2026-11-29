@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'tokens.dart';
+import 'package:milesoft_ui/src/tokens.dart';
 
 enum MileSoftButtonVariant { filled, tonal, outlined, text }
 
