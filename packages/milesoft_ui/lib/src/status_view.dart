@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'milesoft_button.dart';
-import 'tokens.dart';
+import 'package:milesoft_ui/src/milesoft_button.dart';
+import 'package:milesoft_ui/src/tokens.dart';
 
 /// The state presented by a [MileSoftStatusView].
 enum MileSoftStatus { loading, empty, success, error }

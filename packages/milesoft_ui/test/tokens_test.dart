@@ -11,9 +11,9 @@ double contrast(Color first, Color second) {
 
 void main() {
   test('the approved scales are ordered and match the token values', () {
-    final spacing = MileSoftTokens.spacing;
-    final radius = MileSoftTokens.radius;
-    final elevation = MileSoftTokens.elevation;
+    const spacing = MileSoftTokens.spacing;
+    const radius = MileSoftTokens.radius;
+    const elevation = MileSoftTokens.elevation;
 
     expect(
       [

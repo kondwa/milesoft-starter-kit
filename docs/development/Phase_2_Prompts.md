@@ -299,7 +299,7 @@ dart pub workspace list
 dart format --output=none --set-exit-if-changed .
 ```
 
-Run `dart analyze` and `dart test` for pure Dart packages; `flutter analyze` and `flutter test` for Flutter packages and showcase. From showcase run `flutter build web` and `flutter build apk --debug`. Use existing CI scripts as canonical where available. For backend, use its locked dependency install and approved lint/build/test scripts; from configured Firebase directory use `firebase emulators:exec --project demo-milesoft-phase2 --only auth,firestore,functions,storage "<approved test command>"` with only configured emulators. Replace placeholder with actual test command and use isolated demo project; never target production. Run `dart pub publish --dry-run` from eligible package directories only after metadata and dependency review; do not publish. Verify actual remote CI separately.
+Run `dart analyze` and `dart test` for pure Dart packages and `flutter analyze` and `flutter test` for Flutter packages and the showcase. From the showcase run `flutter build web` and `flutter build apk --debug`. Use existing CI scripts where available. For the backend, use its locked dependency install and approved lint, build and test scripts. From the configured Firebase directory, use `firebase emulators:exec --project demo-milesoft-app-kit --only auth,firestore,functions "<approved test command>"`. Adjust the list to the configured emulators and replace the placeholder with the approved test command. Keep private workspace packages at `publish_to: none` and record that publication dry runs are inapplicable to them. Verify actual remote CI separately.
 
 ## Acceptance evidence matrix
 

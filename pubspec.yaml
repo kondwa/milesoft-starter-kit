@@ -7,6 +7,9 @@ environment:
 workspace:
   - packages/milesoft_core
   - packages/milesoft_ui
+  - packages/milesoft_auth
+  - packages/milesoft_profile
+  - packages/milesoft_firebase
   - apps/showcase
 
 dev_dependencies:

@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:milesoft_core/milesoft_core.dart';
 import 'package:milesoft_ui/milesoft_ui.dart';
 
-import 'l10n/app_localizations.dart';
+import 'package:showcase/l10n/app_localizations.dart';
 
 class CoreCatalogue extends StatefulWidget {
   const CoreCatalogue({super.key});
@@ -126,7 +126,7 @@ typedef _CoreOutcomes = ({
 });
 
 _CoreOutcomes _demonstrateCore(AppLocalizations copy) {
-  final Validator<String> validate = _validateLabel;
+  const Validator<String> validate = _validateLabel;
   Result<String> normalise(String input) {
     final issues = validate(input);
     return issues.isEmpty

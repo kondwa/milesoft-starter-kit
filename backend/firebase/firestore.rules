@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /profiles/{uid} {
+      allow get: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && (resource == null || resource.data.uid == uid)
+        && !exists(/databases/$(database)/documents/deletionJobs/$(uid));
+    }
+
+    // All other operations, including writes to profiles, are server-only.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

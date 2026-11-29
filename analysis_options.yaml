@@ -1,2 +1,69 @@
 # The workspace root declares lints as a development dependency.
 include: package:lints/recommended.yaml
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
+linter:
+  # The lint rules applied to this project can be customized in the
+  # section below to disable rules from the `package:lints/recommended.yaml`
+  # included above or to enable additional rules.
+  #
+  # A list of all available lints and their documentation is published at:
+  # https://dart.dev/lints.
+  #
+  # Individual lint violations can be suppressed using:
+  # // ignore: name_of_lint
+  # // ignore_for_file: name_of_lint
+
+  rules:
+    # === Import and structure rules ===
+    always_use_package_imports: true
+    avoid_relative_lib_imports: true
+    prefer_relative_imports: false
+    directives_ordering: true
+    depend_on_referenced_packages: true
+    sort_pub_dependencies: false
+
+    # === Style and safety ===
+    prefer_const_constructors: true
+    prefer_final_fields: true
+    prefer_const_literals_to_create_immutables: true
+    prefer_const_declarations: true
+    avoid_print: true
+    prefer_single_quotes: true
+    omit_local_variable_types: false
+    avoid_redundant_argument_values: false
+    unnecessary_this: true
+    use_super_parameters: true
+    prefer_final_locals: true
+    avoid_dynamic_calls: false
+    avoid_catches_without_on_clauses: false
+    unnecessary_lambdas: false
+    unnecessary_null_checks: true
+    unnecessary_overrides: true
+    require_trailing_commas: true
+    prefer_expression_function_bodies: false
+    prefer_function_declarations_over_variables: true
+    prefer_typing_uninitialized_variables: false
+
+    # === Documentation and naming ===
+    public_member_api_docs: false
+    file_names: true
+    camel_case_types: true
+    non_constant_identifier_names: false
+    avoid_positional_boolean_parameters: true
+
+    # === Immutability ===
+    prefer_const_constructors_in_immutables: true
+
+    # === Asynchronous programming ===
+    unawaited_futures: true
+    discarded_futures: true
+
+    # === Resource management ===
+    cancel_subscriptions: true
+    close_sinks: true

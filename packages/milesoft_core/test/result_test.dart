@@ -57,7 +57,7 @@ void main() {
 
   test('default diagnostics omit caller-supplied issue values', () {
     const privateFixture = 'private-fixture';
-    final issue = ValidationIssue(fieldKey: 'email', code: privateFixture);
+    const issue = ValidationIssue(fieldKey: 'email', code: privateFixture);
     final result = Failed<int>(
       Failure(FailureCode.validation, fieldIssues: [issue]),
     );

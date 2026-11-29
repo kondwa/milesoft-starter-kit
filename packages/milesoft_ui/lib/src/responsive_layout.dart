@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import 'tokens.dart';
+import 'package:milesoft_ui/src/tokens.dart';
 
 /// Arranges two panes using the width available from their parent.
 ///

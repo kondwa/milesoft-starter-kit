@@ -1,7 +1,8 @@
 name: milesoft_ui
 description: Shared Material design system for MileSoft Flutter applications.
+repository: https://github.com/kondwa/milesoft-starter-kit
 version: 0.1.0
-publish_to: none
+publish_to: https://onepub.dev/api/nnghuhnofl/
 
 environment:
   sdk: ^3.14.0

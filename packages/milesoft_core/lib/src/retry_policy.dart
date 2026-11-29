@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'result.dart';
+import 'package:milesoft_core/src/result.dart';
 
 /// A bounded retry policy for operations with typed outcomes.
 final class RetryPolicy {

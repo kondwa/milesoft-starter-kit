@@ -1,4 +1,4 @@
-import 'result.dart';
+import 'package:milesoft_core/src/result.dart';
 
 /// A validated zero-based request into a filtered, consistently ordered source.
 final class PaginationParams {

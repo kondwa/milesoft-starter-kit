@@ -1,4 +1,4 @@
-import 'result.dart';
+import 'package:milesoft_core/src/result.dart';
 
 /// Checks [input] synchronously and returns any structured field issues.
 ///
