@@ -1,0 +1,59 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /profiles/{uid} {
+      function verifiedOwner() {
+        return request.auth != null
+          && request.auth.uid == uid
+          && request.auth.token.email_verified == true
+          && !exists(/databases/$(database)/documents/deletionJobs/$(uid));
+      }
+
+      function validProfile(next) {
+        return next.keys().hasAll([
+          'uid', 'schemaVersion', 'displayName', 'theme', 'createdAt',
+          'updatedAt', 'revision'
+        ])
+          && next.keys().hasOnly([
+            'uid', 'schemaVersion', 'displayName', 'theme', 'createdAt',
+            'updatedAt', 'revision'
+          ])
+          && next.uid == uid
+          && next.schemaVersion is int
+          && next.schemaVersion == 1
+          && next.displayName is string
+          && next.displayName.size() <= 80
+          && (next.displayName == '' || next.displayName.matches('(?s)[^\\s\\p{Z}](.*[^\\s\\p{Z}])?'))
+          && next.theme in ['system', 'light', 'dark']
+          && next.createdAt is timestamp
+          && next.updatedAt == request.time
+          && next.revision is int;
+      }
+
+      allow get: if verifiedOwner() && (resource == null || resource.data.uid == uid);
+
+      allow create: if verifiedOwner()
+        && validProfile(request.resource.data)
+        && request.resource.data.displayName == ''
+        && request.resource.data.theme == 'system'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.revision == 0;
+
+      allow update: if verifiedOwner()
+        && resource.data.uid == uid
+        && validProfile(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'displayName', 'theme', 'revision', 'updatedAt'
+        ])
+        && (request.resource.data.displayName != '' || resource.data.displayName == '')
+        && resource.data.revision is int
+        && resource.data.revision >= 0
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.createdAt <= request.time;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

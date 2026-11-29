@@ -37,11 +37,15 @@ final class ProfileScreen extends StatelessWidget {
     required this.cubit,
     required this.copy,
     required this.confirmDiscard,
+    this.editLabel,
+    this.closeEditorLabel,
   });
 
   final ProfileCubit cubit;
   final ProfileScreenCopy copy;
   final Future<bool> Function() confirmDiscard;
+  final String? editLabel;
+  final String? closeEditorLabel;
 
   @override
   Widget build(BuildContext context) => _ScopedProfileScreen(
@@ -49,6 +53,8 @@ final class ProfileScreen extends StatelessWidget {
     cubit: cubit,
     copy: copy,
     confirmDiscard: confirmDiscard,
+    editLabel: editLabel,
+    closeEditorLabel: closeEditorLabel,
   );
 }
 
@@ -58,11 +64,15 @@ final class _ScopedProfileScreen extends StatefulWidget {
     required this.cubit,
     required this.copy,
     required this.confirmDiscard,
+    this.editLabel,
+    this.closeEditorLabel,
   });
 
   final ProfileCubit cubit;
   final ProfileScreenCopy copy;
   final Future<bool> Function() confirmDiscard;
+  final String? editLabel;
+  final String? closeEditorLabel;
 
   @override
   State<_ScopedProfileScreen> createState() => _ScopedProfileScreenState();
@@ -73,14 +83,16 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
   final _nameFocus = FocusNode();
   late final StreamSubscription<ProfileScreenState> _subscription;
   late ProfileScreenState _state;
-  ProfileTheme? _theme;
+  ThemeMode? _theme;
+  bool _editing = false;
   bool _confirming = false;
   int _fieldVersion = 0;
 
   bool get _dirty {
     final profile = _state.profile;
     return profile != null &&
-        (_name.text.trim() != profile.displayName || _theme != profile.theme);
+        (_name.text.trim() != profile.displayName ||
+            _theme?.name != profile.theme.name);
   }
 
   @override
@@ -93,6 +105,7 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
       final previous = _state.profile;
       setState(() {
         _state = state;
+        if (state.saved) _editing = false;
         if (state.saved || state.profile != previous) {
           _loadFields();
         }
@@ -109,7 +122,8 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
     final profile = _state.profile;
     final draft = widget.cubit.draft?.patch;
     _name.text = draft?.displayName ?? profile?.displayName ?? '';
-    _theme = draft?.theme ?? profile?.theme;
+    final theme = draft?.theme ?? profile?.theme;
+    _theme = theme == null ? null : ThemeMode.values.byName(theme.name);
     _fieldVersion++;
   }
 
@@ -138,7 +152,9 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
         displayName: _name.text.trim() == profile.displayName
             ? null
             : _name.text,
-        theme: _theme == profile.theme ? null : _theme,
+        theme: _theme == null || _theme?.name == profile.theme.name
+            ? null
+            : ProfileTheme.values.byName(_theme!.name),
       ),
     );
   }
@@ -180,6 +196,8 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
                     ),
                     if (_state.profile == null)
                       _status(copy)
+                    else if (widget.editLabel != null && !_editing)
+                      _summary(context, _state.profile!)
                     else ...[
                       MileSoftTextField(
                         label: copy.name,
@@ -189,15 +207,15 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
                         onChanged: (_) => setState(() {}),
                         onSubmitted: (_) => _save(),
                       ),
-                      MileSoftDropdown<ProfileTheme>(
+                      MileSoftDropdown<ThemeMode>(
                         key: ValueKey(_fieldVersion),
                         label: copy.theme,
                         initialValue: _theme,
                         enabled: !_state.busy && !_state.requiresRefresh,
                         options: [
-                          (value: ProfileTheme.light, label: copy.light),
-                          (value: ProfileTheme.dark, label: copy.dark),
-                          (value: ProfileTheme.system, label: copy.system),
+                          (value: ThemeMode.light, label: copy.light),
+                          (value: ThemeMode.dark, label: copy.dark),
+                          (value: ThemeMode.system, label: copy.system),
                         ],
                         onChanged: (value) => setState(() => _theme = value),
                       ),
@@ -233,12 +251,93 @@ final class _ScopedProfileScreenState extends State<_ScopedProfileScreen> {
                           onPressed: dirty && !_state.busy ? _discard : null,
                         ),
                       ),
+                      if (widget.closeEditorLabel case final label?)
+                        TextButton(
+                          onPressed: dirty || _state.busy
+                              ? null
+                              : () => setState(() => _editing = false),
+                          child: Text(label),
+                        ),
                     ],
                   ],
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _summary(BuildContext context, Profile profile) {
+    final copy = widget.copy;
+    final words = profile.displayName
+        .split(RegExp(r'\s+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
+    final initials = words.isEmpty
+        ? ''
+        : [words.first, if (words.length > 1) words.last]
+              .map(
+                (word) => String.fromCharCode(word.runes.first).toUpperCase(),
+              )
+              .join();
+    final themeLabel = switch (profile.theme) {
+      ProfileTheme.light => copy.light,
+      ProfileTheme.dark => copy.dark,
+      ProfileTheme.system => copy.system,
+    };
+    final theme = Theme.of(context);
+    final avatarRadius = MediaQuery.textScalerOf(context)
+        .scale(24)
+        .clamp(24.0, 48.0)
+        .toDouble();
+    return Card(
+      child: Padding(
+        padding: EdgeInsets.all(MileSoftTokens.spacing.large),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: MileSoftTokens.spacing.medium,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ExcludeSemantics(
+                  child: CircleAvatar(
+                    radius: avatarRadius,
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    foregroundColor: theme.colorScheme.onPrimaryContainer,
+                    child: initials.isEmpty
+                        ? const Icon(Icons.person_outline)
+                        : Text(initials),
+                  ),
+                ),
+                IconButton(
+                  tooltip: widget.editLabel,
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
+                  onPressed: () => setState(() => _editing = true),
+                  icon: const Icon(Icons.edit_outlined),
+                ),
+              ],
+            ),
+            if (profile.displayName.isNotEmpty)
+              Text(profile.displayName, style: theme.textTheme.titleLarge),
+            const Divider(),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: MileSoftTokens.spacing.xSmall,
+              children: [
+                Text(copy.theme, style: theme.textTheme.labelLarge),
+                Text(themeLabel, style: theme.textTheme.bodyLarge),
+              ],
+            ),
+            if (_state.saved)
+              Semantics(liveRegion: true, child: Text(copy.saved)),
+          ],
         ),
       ),
     );

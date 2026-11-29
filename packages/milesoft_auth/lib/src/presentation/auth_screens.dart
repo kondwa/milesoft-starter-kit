@@ -70,6 +70,7 @@ final class AuthCredentialsScreen extends StatefulWidget {
     )
     onSubmit,
     AuthProviderAction<AuthIdentity>? provider,
+    Widget? footer,
     AuthCancelAction? cancel,
   }) => AuthCredentialsScreen._(
     key: key,
@@ -85,6 +86,7 @@ final class AuthCredentialsScreen extends StatefulWidget {
             label: provider.label,
             onPressed: (form) => form.authenticate(provider.onPressed),
           ),
+    footer: footer,
     cancel: cancel,
   );
 
@@ -160,6 +162,7 @@ final class AuthCredentialsScreen extends StatefulWidget {
     required this._submit,
     this.cancel,
     this._alternate,
+    this.footer,
   });
 
   final _Mode _mode;
@@ -168,6 +171,7 @@ final class AuthCredentialsScreen extends StatefulWidget {
   final AuthCredentialFieldsCopy fields;
   final _SubmitCredentials _submit;
   final AuthCancelAction? cancel;
+  final Widget? footer;
   final ({String label, Future<void> Function(AuthFormCubit) onPressed})?
   _alternate;
 
@@ -370,6 +374,7 @@ final class _AuthCredentialsScreenState extends State<AuthCredentialsScreen> {
                             unawaited(alternate.onPressed(widget.form));
                           },
                   ),
+                ?widget.footer,
                 if (widget.cancel case final cancel?)
                   _Action(
                     label: cancel.label,

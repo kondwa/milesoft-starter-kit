@@ -10,6 +10,17 @@ const _email = 'person@example.test';
 const _password = 'synthetic-password';
 
 void main() {
+  test('session restoration rejects a revoked refresh token', () async {
+    final user = _User()..rejectForcedRefresh = true;
+    final sdk = _Sdk()..currentUser = user;
+    final session = await FirebaseAuthRepository(sdk)
+        .observeSession()
+        .skip(1)
+        .first;
+    expect(session.phase, AuthSessionPhase.signedOut);
+    expect(sdk.calls, ['signOut']);
+  });
+
   test(
     'password reauthentication uses the current account credential',
     () async {
@@ -214,6 +225,7 @@ final class _Credential implements UserCredential {
 
 final class _User implements User {
   bool reauthenticated = false;
+  bool rejectForcedRefresh = false;
 
   @override
   Future<UserCredential> reauthenticateWithCredential(
@@ -234,8 +246,12 @@ final class _User implements User {
   bool get emailVerified => false;
 
   @override
-  Future<IdTokenResult> getIdTokenResult([bool forceRefresh = false]) async =>
-      _PasswordToken();
+  Future<IdTokenResult> getIdTokenResult([bool forceRefresh = false]) async {
+    if (forceRefresh && rejectForcedRefresh) {
+      throw FirebaseAuthException(code: 'user-token-expired');
+    }
+    return _PasswordToken();
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

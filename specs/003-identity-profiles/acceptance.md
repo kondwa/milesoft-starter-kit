@@ -581,3 +581,231 @@ and candidate enforcement reconciliation remain open.
 T020, T021, T022 and T023 retain their open status. Owner review should
 record HOLD or GO against the candidate SHA after required evidence is
 available. Tagging, publication and deployment require separate decisions.
+
+### 02.26 rerun after Phase 2 merge — 2026-11-29
+
+**Recommendation: HOLD for internal v0.3.0.** Reviewed clean PR head
+ae10d085ba0d97d208bf1577c3ea813f5168afd1. GitHub reports
+[PR #8](https://github.com/kondwa/milesoft-starter-kit/pull/8) merged to
+main as 392514539a7bcd74cbe186dc37602908466ba36a.
+
+- **Required CI passed.** The [Phase 0 quality job](https://github.com/kondwa/milesoft-starter-kit/actions/runs/46264706918/job/141351976058)
+  passed formatting, analysis, dependency boundaries, all Flutter suites,
+  both lockfile scans, backend lint/build and isolated emulator tests,
+  both Java setup steps, and Android and web builds. This verifies the
+  Temurin pin fix on the runner and reruns the baseline regression suites.
+  GitGuardian also passed on the PR head.
+- **T023 verified.** The workflow, its backend inputs, emulator config,
+  Firestore rules and example settings are committed. GitHub still
+  requires Phase 0 quality from app 15368 with strict base freshness.
+  PR #8 provides a passing check and a successful merge. The prior
+  controlled red/green PR #3 demonstrates historical enforcement of
+  the same check. No new controlled red run was performed for Phase 2.
+- **SC-001 and SC-003 remain open.** No new evidence closes real Google
+  sign-in and collision checks on Android and web, revoked-session
+  restart coverage or the representative Android accessibility matrix.
+  Spoken screen-reader checks remain future work for this release class.
+- **SC-004 remains open.** ADR-013 now approves MIT for the five Dart and
+  Flutter packages and each includes a licence. Version-bound review of
+  dependency notices and an owner release decision are still pending.
+  The package manifests now target OnePub, superseding the previous
+  publish_to: none observations. Reconcile that change with the approved
+  SC-004 wording and ADR-002. A clean external registry consumer remains
+  unverified under T021.
+- The baseline comparison flags existing Markdown hard-break spaces in
+  the acceptance log. The rerun edits pass git diff --check.
+
+T020, T021 and T022 remain open. This review records evidence and a
+recommendation for owner disposition. Publication, tags and deployment
+require separate authorization.
+
+### Showcase QA Google bootstrap — 2026-11-29
+
+The showcase accepts QA mode only with milesoft-appkit-qa. Android uses
+the Firebase default app and the Google Sign-In SDK with an explicit Web
+OAuth client ID. Chrome uses a named Firebase app and the Firebase popup
+flow. The Android application ID is africa.milesoft.showcase. The
+generated FlutterFire files and local .env.qa are ignored. Explicit Dart
+options keep the Google Services Gradle plugin out of standard builds.
+
+The four QA regressions failed before implementation because the new
+mode and initializer did not exist. The corrected implementation passed
+all 27 showcase tests, scoped Dart analysis and the workspace dependency
+checker. The initial full-suite run caught a mis-scoped reauthentication
+label, corrected before the passing rerun.
+
+The generated Android JSON matches the project and package ID but
+contains no OAuth client entry. The local Android run needs the QA Web
+OAuth client ID and matching signing registration. Real Google sign-in,
+collision, and revoked-session outcomes remain unverified. Profile and
+deletion integration require the QA Firestore rules and callable
+deployment. No cloud deployment was performed.
+
+With all three generated QA files temporarily set aside, the default web
+build, Android debug emulator build using .env.example, and QA web build
+using .env.qa passed. The files were restored afterward. The initial
+build attempts hit a concurrent Flutter SDK cache lock and the same
+label compile error found by the test suite. The sequential rerun
+completed successfully.
+
+### Dotenv configuration and automatic profile provisioning — 2026-11-29
+
+The showcase loads config/default.env and an optional, ignored
+config/showcase.env through flutter_dotenv 6.0.2. The configuration is
+limited to public client settings because Flutter bundles the asset.
+Fake mode is the clean-checkout default. The package dependency has
+an MIT notice and the updated OSV scan reported zero issues across
+99 Dart lockfile entries.
+
+A fresh account now opens an editor automatically after email
+verification if the verified user's profile is missing. Provisioning
+uses the existing idempotent repository operation. Retry rechecks
+the profile and provisions again if needed. The shared presentation
+keeps its explicit recovery flow by default.
+
+The showcase registration test first failed on the old Recover profile
+screen. After implementation, all 29 showcase and 30 profile tests
+passed, including optional dotenv overrides and provisioning retry.
+Scoped Dart analysis, locked offline resolution, workspace boundaries
+and git diff --check passed.
+
+The unauthenticated QA ensureProfile probe returned HTTP 404 and the
+Firebase CLI could not list deployed functions for milesoft-appkit-qa.
+The live failure was not reproduced with a signed-in test account.
+The QA Firestore rules and us-central1 callable deployment must be
+confirmed before live provisioning or recovery can be verified.
+
+### Spark-only QA profiles — 2026-11-29
+
+The live showcase in milesoft-appkit-qa uses Firebase Auth and Firestore
+without a Functions instance. It provisions and edits profiles using
+Firestore transactions, revision checks and server timestamps.
+The dedicated Spark rules enforce verified ownership and the profile
+schema, and a manual-cleanup marker blocks access. Live QA omits
+self-service deletion. Administrative cleanup is documented in the
+quickstart. This QA scope does not waive the original internal release
+criteria for coordinated account deletion.
+
+The Spark rules regression first failed against the callable-only
+rules at the verified owner create assertion (HTTP 403). It passed
+against firebase.spark.json using only the local Auth and Firestore
+emulators. The matrix covered verified-owner creation and edit,
+cross-user and unverified access, forbidden fields, forged timestamps,
+stale revisions, client deletion, and manual-cleanup access blocking.
+The Quality workflow now runs this isolated matrix.
+
+The QA rules have not been deployed. Live profile provisioning and
+Google collision verification still require the QA database and the
+Spark rules deployment.
+
+All 28 Firebase adapter and 29 showcase tests passed. Scoped Dart
+analysis, Dart formatting, actionlint and git diff --check passed.
+
+### Live Spark QA verification — 2026-11-29
+
+The default Firestore database exists in milesoft-appkit-qa. The
+Firebase Rules API, using the signed-in CLI account, returned a deployed
+ruleset matching firestore.spark.rules. An initial Application Default
+Credentials query failed on quota-project authorization.
+
+A disposable verified password account passed against live Firebase APIs.
+Firestore returned 404 for the missing profile, accepted creation and
+an edit at revision 1, returned the saved owner/name/revision, and
+rejected a stale revision with HTTP 403. After Admin revocation,
+the Secure Token endpoint rejected the refresh token as TOKEN_EXPIRED.
+The verification removed the test profile and Auth account.
+
+The current QA Android debug APK built and started on emulator-5554
+under africa.milesoft.showcase. Continue with Google opened the native
+Google sign-in activity. Cancelling returned to showcase sign-in,
+confirmed by a fresh Android accessibility snapshot after the first
+snapshot failed. The local Flutter QA web server returned HTTP 200.
+Browser control timed out before the web auth flow could be exercised.
+
+Real Google success, same-email collision and provider/UID/profile
+continuity on Android and web remain open. The live revocation result
+covers the backend refresh token, and restart behavior in the Android
+and web clients remains unverified. No release status changed.
+
+### Android Google collision verification — 2026-11-29
+
+A verified password-only QA user with an existing Firestore profile
+signed in through Continue with Google on Android. The user supplied a
+screenshot of the restored editor. The Firebase Admin lookup found
+one matching user with the original UID and both google.com and
+password providers. Firestore confirmed the original profile owner
+and revision. This verifies the Android same-email linking case.
+Web Google sign-in, an independent web collision, and revoked-session
+restart remain open.
+
+### Live QA revoked-session restart — 2026-11-29
+
+The user reported successful web sign-in and supplied a screenshot of
+the saved profile. This used the fixture already linked on Android.
+An independent web collision remains open.
+
+Firebase Admin confirmed revocation of the dedicated QA user's refresh
+tokens. The initial update response omitted validSince, so the timestamp
+was confirmed by reading the user back. After force-stopping and
+relaunching Android and opening Identity and profile, a fresh UI dump
+still showed Profile and Sign out. The immediate revoked-session restart
+check failed to require fresh sign-in. The web reload remains unverified.
+
+The user supplied follow-up captures after revocation. Web showed the
+sign-in screen after reload. The original Android build still showed the
+profile after a second restart. The Firebase adapter now forces a token
+refresh before publishing a restored identity. A revoked-token fixture
+first reproduced the defect, then exercises clearing the SDK session.
+
+The patched QA APK installed in place without clearing Android app
+data. A fresh UI dump after relaunch showed Sign in and Continue with
+Google, with no protected profile. This verifies the revoked-session
+restart fix on the phone AVD. Scoped Dart analysis and all 29 Firebase
+adapter tests passed. The web sign-in screen was observed on the build
+available when the user reloaded it.
+
+### Web Google collision verification — 2026-11-29
+
+The dedicated QA fixture was recreated as a verified password-only
+Firebase user with an existing profile at revision 1. The user then
+signed in with Google on the Chrome showcase at localhost:8085.
+The screenshot showed the saved profile. A Firebase Admin lookup
+confirmed one matching account, the same UID, and both google.com
+and password providers. Firestore returned the original profile
+with the same owner and revision. The web same-email linking case
+passes independently of the Android case. This covers Firebase-managed
+linking. Rejected collision and provider failure coverage remains
+subject to the applicable verification matrix.
+
+### Showcase sign-in and profile presentation — 2026-11-29
+
+Create account and Reset password now sit below the sign-in and
+provider actions inside the scrollable form. A narrow 320 logical pixel
+widget test verifies that both links follow Sign in and remain reachable
+at 200% text size. The order assertion failed before the change.
+
+The verified showcase profile opens as a read-only summary card with
+an initials avatar and a labelled pencil action. Editing uses the
+presentation ThemeMode, and a confirmed save returns to the card and
+applies that theme to the app. The provider-neutral stored values remain
+compatible. The showcase journey verifies editing, return to the card,
+theme application and reset after sign-out. The native phone and expanded
+accessibility matrix remains open.
+
+### Android profile accessibility spot check — 2026-11-29
+
+ADB listed the resizable AVD online and the other three AVDs offline.
+A fresh fake-mode APK build stalled in Gradle and was stopped. The local
+QA override was restored and checked against its backup. The native
+checks used the installed QA showcase and its existing profile session.
+
+| Android layout | Text size | Edit pencil | Profile editor |
+| --- | --- | --- | --- |
+| Phone, 411 by 914 dp, light | Default | Labeled, enabled, 48 by 48 dp | Pencil opened the editor. Save measured 363 by 48 dp. Back returned to the card. |
+| Expanded, 731 by 549 dp, dark | 200% | Labeled, enabled, 48 by 48 dp | Pencil opened the editor. Save measured 480 by 48 dp. Back returned to the card. |
+
+Save was disabled for the untouched profile in both runs. Screenshots
+were captured under the ignored showcase build directory. The harness
+restored display size, font scale and night mode. The native sign-in,
+validation, focus and dialog checks were not run in this spot check.
+The representative Android accessibility matrix and T020 remain open.

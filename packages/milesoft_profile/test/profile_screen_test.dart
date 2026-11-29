@@ -61,6 +61,26 @@ Future<void> mount(
 }
 
 void main() {
+  testWidgets('automatic provisioning retries a transient failure', (
+    tester,
+  ) async {
+    final repo = ProfileFixture();
+    repo.read = () async => const Success(null);
+    repo.provision = () async => Failed(Failure(FailureCode.transient));
+    final profiles = scope(repo, 'owner', 1);
+    final cubit = ProfileCubit(profiles, provisionMissingOnLoad: true);
+    addTearDown(cubit.close);
+    addTearDown(profiles.close);
+    await mount(tester, cubit);
+    expect(repo.ensureCalls, 1);
+    expect(find.text(copy.retry), findsOneWidget);
+    repo.provision = () async => Success(snapshot());
+    await tester.tap(find.text(copy.retry));
+    await tester.pumpAndSettle();
+    expect(repo.ensureCalls, 2);
+    expect(find.byType(EditableText), findsOneWidget);
+  });
+
   testWidgets('missing profile recovery loads editable fields', (tester) async {
     final repo = ProfileFixture()..read = () async => const Success(null);
     final profiles = scope(repo, 'owner', 1);

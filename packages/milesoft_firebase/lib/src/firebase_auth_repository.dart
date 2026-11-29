@@ -37,10 +37,15 @@ final class FirebaseAuthRepository implements AuthRepository {
   final AuthCapabilities capabilities;
 
   @override
-  Stream<AuthSession> observeSession() => AuthSession.observe(
-    () => _auth
+  Stream<AuthSession> observeSession() => AuthSession.observe(() {
+    var restoring = true;
+    return _auth
         .userChanges()
-        .asyncMap(_sessionSnapshot)
+        .asyncMap((user) {
+          final refresh = restoring;
+          restoring = false;
+          return _sessionSnapshot(user, refresh: refresh);
+        })
         .where((snapshot) => snapshot != null)
         .cast<AuthSession>()
         .transform(
@@ -54,16 +59,28 @@ final class FirebaseAuthRepository implements AuthRepository {
               }
             },
           ),
-        ),
-  );
+        );
+  });
 
-  Future<AuthSession?> _sessionSnapshot(User? user) async {
+  Future<AuthSession?> _sessionSnapshot(
+    User? user, {
+    required bool refresh,
+  }) async {
     if (user == null) return const AuthSession.signedOut();
     if (_signingOut) return null;
     final revision = _identityRevision;
-    final identity = await _restoredIdentity(user);
+    final identity = await _restoredIdentity(user, refresh: refresh);
     if (revision != _identityRevision || _auth.currentUser?.uid != user.uid) {
       return null;
+    }
+    if (identity case Failed<AuthIdentity>(:final failure)
+        when refresh &&
+            AuthFailureReason.fromFailure(failure) ==
+                AuthFailureReason.invalidCredentials) {
+      return switch (await signOut()) {
+        Success<void>() => const AuthSession.signedOut(),
+        Failed<void>(:final failure) => AuthSession.recoverableError(failure),
+      };
     }
     return switch (identity) {
       Success<AuthIdentity>(:final value) => AuthSession.authenticated(value),
