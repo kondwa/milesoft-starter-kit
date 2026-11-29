@@ -19,9 +19,14 @@ final identityRoutes = AuthRoutePolicy(const [
 ]);
 
 final class IdentityPage extends StatefulWidget {
-  const IdentityPage({super.key, required this.services});
+  const IdentityPage({
+    super.key,
+    required this.services,
+    required this.onProfileTheme,
+  });
 
   final IdentityServices services;
+  final ValueChanged<ThemeMode?> onProfileTheme;
 
   @override
   State<IdentityPage> createState() => _IdentityPageState();
@@ -35,6 +40,7 @@ final class _IdentityPageState extends State<IdentityPage> {
   ProfileSessionScope? _scope;
   ProfileUseCases? _profiles;
   ProfileCubit? _profile;
+  StreamSubscription<ProfileScreenState>? _profileTheme;
   AccountDeletionCubit? _deletion;
   bool _recovering = false;
 
@@ -51,6 +57,7 @@ final class _IdentityPageState extends State<IdentityPage> {
   void _setScope() {
     final scope = _services.scope;
     if (scope == _scope) return;
+    if (_scope != null) widget.onProfileTheme(null);
     _clearProfile();
     final deletion = _deletion;
     if (deletion != null && (scope != null || deletion.state.status == null)) {
@@ -60,13 +67,24 @@ final class _IdentityPageState extends State<IdentityPage> {
     _scope = scope;
     if (scope != null) {
       final profiles = _profiles = ProfileUseCases(_services.profiles, scope);
-      _profile = ProfileCubit(profiles);
+      final profile = _profile = ProfileCubit(
+        profiles,
+        provisionMissingOnLoad: true,
+      );
+      _profileTheme = profile.stream.listen((state) {
+        if (!mounted || _profile != profile) return;
+        if (state.profile case final saved?) {
+          widget.onProfileTheme(ThemeMode.values.byName(saved.theme.name));
+        }
+      });
     }
   }
 
   void _clearProfile() {
     final profile = _profile;
     final profiles = _profiles;
+    unawaited(_profileTheme?.cancel());
+    _profileTheme = null;
     _profile = null;
     _profiles = null;
     if (profiles != null) unawaited(profiles.close());
@@ -135,9 +153,25 @@ final class _IdentityPageState extends State<IdentityPage> {
         fields: fields,
         onSubmit: (email, password) =>
             auth.signInWithPassword(email: email, password: password),
+        footer: Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(
+              onPressed: () => _changeEntry(_Entry.register),
+              child: Text(copy.createAccount),
+            ),
+            TextButton(
+              onPressed: () => _changeEntry(_Entry.reset),
+              child: Text(copy.resetPassword),
+            ),
+            ..._legalLinks(copy),
+          ],
+        ),
         provider: auth.capabilities.supports(AuthProvider.google)
             ? (
-                label: copy.googleFake,
+                label: _services.environment.isQa
+                    ? copy.googleSignIn
+                    : copy.googleFake,
                 onPressed: () => auth.signInWithProvider(AuthProvider.google),
               )
             : null,
@@ -171,19 +205,7 @@ final class _IdentityPageState extends State<IdentityPage> {
         cancel: cancel,
       ),
     };
-    return _frame(screen, [
-      if (_entry == _Entry.signIn) ...[
-        TextButton(
-          onPressed: () => _changeEntry(_Entry.register),
-          child: Text(copy.createAccount),
-        ),
-        TextButton(
-          onPressed: () => _changeEntry(_Entry.reset),
-          child: Text(copy.resetPassword),
-        ),
-      ],
-      ..._legalLinks(copy),
-    ]);
+    return _frame(screen, [if (_entry != _Entry.signIn) ..._legalLinks(copy)]);
   }
 
   Widget _verification(AppLocalizations copy, AuthIdentity identity) => _frame(
@@ -253,6 +275,8 @@ final class _IdentityPageState extends State<IdentityPage> {
   Widget _profilePage(AppLocalizations copy) => _frame(
     ProfileScreen(
       cubit: _profile!,
+      editLabel: copy.editProfile,
+      closeEditorLabel: copy.back,
       copy: ProfileScreenCopy(
         title: copy.profile,
         loading: copy.identityLoading,
@@ -290,7 +314,8 @@ final class _IdentityPageState extends State<IdentityPage> {
           false,
     ),
     [
-      TextButton(onPressed: _startDeletion, child: Text(copy.deleteAccount)),
+      if (_services.deletion != null)
+        TextButton(onPressed: _startDeletion, child: Text(copy.deleteAccount)),
       _signOutButton(copy),
       ..._legalLinks(copy),
     ],
@@ -298,10 +323,11 @@ final class _IdentityPageState extends State<IdentityPage> {
 
   void _startDeletion() {
     final scope = _scope;
-    if (scope == null) return;
+    final repository = _services.deletion;
+    if (scope == null || repository == null) return;
     setState(() {
       _deletion = AccountDeletionCubit(
-        _services.deletion,
+        repository,
         scope,
         onAccepted: () async {
           _clearProfile();
@@ -460,7 +486,9 @@ final class _ReauthenticationState extends State<_Reauthentication> {
           provider == AuthProvider.google &&
               auth.capabilities.supports(AuthProvider.google)
           ? (
-              label: copy.googleFake,
+              label: widget.services.environment.isQa
+                  ? copy.googleSignIn
+                  : copy.googleFake,
               onPressed: () =>
                   _submit(auth.reauthenticateWithProvider(AuthProvider.google)),
             )

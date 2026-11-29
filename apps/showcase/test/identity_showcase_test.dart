@@ -24,13 +24,38 @@ void main() {
     },
   );
 
-  testWidgets('fake journey verifies, recovers, edits, resets and deletes', (
+  testWidgets('sign-in footer stays reachable at 200 percent text', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 560);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(const ShowcaseApp(initialRoute: '/identity'));
+    await tester.pumpAndSettle();
+
+    for (final label in ['Create account', 'Reset password']) {
+      final action = find.text(label);
+      expect(
+        tester.getTopLeft(action).dy,
+        greaterThan(tester.getTopLeft(find.text('Sign in').last).dy),
+      );
+      await tester.ensureVisible(action);
+      await tester.pumpAndSettle();
+      expect(action.hitTestable(), findsOneWidget);
+    }
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('fake journey verifies, provisions, edits, resets and deletes', (
     tester,
   ) async {
     await tester.pumpWidget(const ShowcaseApp());
     await tester.pumpAndSettle();
     Future<void> tap(String label) async {
-      final target = find.text(label).hitTestable().last;
+      final target = find.text(label).last;
       await tester.ensureVisible(target);
       await tester.tap(target);
       await tester.pumpAndSettle();
@@ -46,18 +71,46 @@ void main() {
     }
 
     await tap('Identity and profile');
+    expect(
+      tester.getTopLeft(find.text('Create account')).dy,
+      greaterThan(tester.getTopLeft(find.text('Sign in').last).dy),
+    );
     await tap('Create account');
     await credentials();
     await tap('Register');
     expect(find.text('Verify your email'), findsOneWidget);
     await tap('Simulate email verification');
-    await tap('Recover profile');
+    expect(find.text('Recover profile'), findsNothing);
+    expect(find.byType(EditableText), findsNothing);
+    final edit = find.byTooltip('Edit profile');
+    final avatar = find.byType(CircleAvatar);
+    expect(tester.getCenter(edit).dx, greaterThan(tester.getCenter(avatar).dx));
+    expect(
+      tester.getTopLeft(edit).dy,
+      closeTo(tester.getTopLeft(avatar).dy, 1),
+    );
+    await tester.ensureVisible(edit);
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.text('Save profile'), findsOneWidget);
     await tester.enterText(find.byType(EditableText), 'Showcase user');
     await tester.pump();
+    await tap('System');
+    await tap('Dark');
     await tap('Save profile');
     expect(find.text('Profile saved'), findsOneWidget);
+    expect(find.text('SU'), findsOneWidget);
+    expect(find.byType(EditableText), findsNothing);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
     await tap('Sign out');
     expect(find.text('Sign in'), findsWidgets);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.system,
+    );
     await tap('Create account');
     await credentials('second@example.test');
     await tap('Register');

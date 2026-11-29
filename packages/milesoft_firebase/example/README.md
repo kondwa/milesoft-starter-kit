@@ -9,11 +9,11 @@ npm --prefix functions run build
 firebase emulators:start --project demo-milesoft-app-kit --only auth,firestore,functions
 ```
 
-From `apps/showcase`, copy `.env.example` to `.env` once and launch Flutter.
+From `apps/showcase`, copy `.env.example` to `config/showcase.env` and launch Flutter.
 
 ```powershell
-Copy-Item .env.example .env
-flutter run --dart-define-from-file=.env
+Copy-Item .env.example config/showcase.env
+flutter run
 ```
 
 The example uses synthetic values. Keep each host's live Firebase options

@@ -23,14 +23,24 @@ final class ProfileScreenState {
 
 /// Own one Cubit per verified user scope.
 final class ProfileCubit extends Cubit<ProfileScreenState> {
-  ProfileCubit(this._profiles) : super(const ProfileScreenState()) {
+  ProfileCubit(this._profiles, {this.provisionMissingOnLoad = false})
+    : super(const ProfileScreenState()) {
     unawaited(load());
   }
 
   final ProfileUseCases _profiles;
+  final bool provisionMissingOnLoad;
   ProfileDraft? get draft => _profiles.draft;
 
-  Future<void> load() => _run(_profiles.get);
+  Future<void> load() => _run(() async {
+    final result = await _profiles.get();
+    if (provisionMissingOnLoad &&
+        result is Success<Profile?> &&
+        result.value == null) {
+      return _profiles.ensure();
+    }
+    return result;
+  });
 
   Future<void> recover() => _run(_profiles.ensure);
 

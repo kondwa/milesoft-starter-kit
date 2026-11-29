@@ -54,6 +54,40 @@ void main() {
     );
   });
 
+  test(
+    'Spark transactions provision once and reject stale revisions',
+    () async {
+      repository = FirebaseProfileRepository.firestoreOnly(
+        firestore: firestore,
+        currentScope: () => active,
+      );
+      final transaction = firestore.transaction;
+      transaction.revision = null;
+      expect(await repository.ensure(scope), isA<Success<Profile>>());
+      expect(transaction.creates, 1);
+      expect(transaction.lastWrite?['createdAt'], isA<FieldValue>());
+      expect(firestore.document.options?.source, Source.server);
+
+      expect(await repository.ensure(scope), isA<Success<Profile>>());
+      expect(transaction.creates, 1);
+
+      final patch = ProfilePatch(expectedRevision: 0, theme: ProfileTheme.dark);
+      final saved = await repository.save(scope, patch) as Success<Profile>;
+      expect(saved.value.revision, 1);
+      expect(transaction.lastWrite, {
+        'theme': 'dark',
+        'revision': 1,
+        'updatedAt': isA<FieldValue>(),
+      });
+      final stale = await repository.save(scope, patch) as Failed<Profile>;
+      expect(
+        ProfileFailureReason.fromFailure(stale.failure),
+        ProfileFailureReason.conflict,
+      );
+      expect(transaction.updates, 1);
+    },
+  );
+
   test('binds both local endpoints only after validating configuration', () {
     void connect(int? functionsPort) => connectFirebaseProfileEmulators(
       firestore: firestore,
@@ -183,7 +217,15 @@ final class _App implements FirebaseApp {
 final class _Firestore implements FirebaseFirestore {
   @override
   final FirebaseApp app = _App('demo-milesoft-app-kit');
-  final document = _Document();
+  late final document = _Document(() => transaction.revision);
+  late final transaction = _Transaction();
+
+  @override
+  Future<T> runTransaction<T>(
+    TransactionHandler<T> transactionHandler, {
+    Duration timeout = const Duration(seconds: 30),
+    int maxAttempts = 5,
+  }) => transactionHandler(transaction);
   (String, int, bool)? emulator;
 
   @override
@@ -211,6 +253,8 @@ final class _Firestore implements FirebaseFirestore {
 // SDK document test double scoped to this adapter test.
 // ignore: subtype_of_sealed_class
 final class _Document implements DocumentReference<Map<String, dynamic>> {
+  _Document(this.readRevision);
+  final int? Function() readRevision;
   final _options = <GetOptions?>[];
   final _metadataRequests = <bool>[];
   final snapshotsToEmit = <DocumentSnapshot<Map<String, dynamic>>>[];
@@ -222,7 +266,7 @@ final class _Document implements DocumentReference<Map<String, dynamic>> {
     GetOptions? options,
   ]) async {
     _options.add(options);
-    return _Snapshot(cached: false);
+    return _Snapshot(cached: false, revision: readRevision());
   }
 
   @override
@@ -241,17 +285,63 @@ final class _Document implements DocumentReference<Map<String, dynamic>> {
 // SDK snapshot test double scoped to this adapter test.
 // ignore: subtype_of_sealed_class
 final class _Snapshot implements DocumentSnapshot<Map<String, dynamic>> {
-  _Snapshot({required bool cached}) : metadata = _Metadata(cached);
+  _Snapshot({required bool cached, this.revision = 0})
+    : metadata = _Metadata(cached);
+  final int? revision;
 
   @override
   final SnapshotMetadata metadata;
 
   @override
-  Map<String, dynamic> data() => {
-    ..._json(),
-    'createdAt': Timestamp.fromDate(DateTime.utc(2026)),
-    'updatedAt': Timestamp.fromDate(DateTime.utc(2026)),
-  };
+  Map<String, dynamic>? data() => revision == null
+      ? null
+      : {
+          ..._json(),
+          'revision': revision,
+          'createdAt': Timestamp.fromDate(DateTime.utc(2026)),
+          'updatedAt': Timestamp.fromDate(DateTime.utc(2026)),
+        };
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+// SDK transaction double scoped to this adapter test.
+// ignore: subtype_of_sealed_class
+final class _Transaction implements Transaction {
+  int? revision = 0;
+  int creates = 0;
+  int updates = 0;
+  Map<String, dynamic>? lastWrite;
+
+  @override
+  Future<DocumentSnapshot<T>> get<T extends Object?>(
+    DocumentReference<T> reference,
+  ) async =>
+      _Snapshot(cached: false, revision: revision) as DocumentSnapshot<T>;
+
+  @override
+  Transaction set<T>(
+    DocumentReference<T> reference,
+    T data, [
+    SetOptions? options,
+  ]) {
+    creates++;
+    lastWrite = data as Map<String, dynamic>;
+    revision = lastWrite!['revision'] as int;
+    return this;
+  }
+
+  @override
+  Transaction update(
+    DocumentReference documentReference,
+    Map<Object, Object?> data,
+  ) {
+    updates++;
+    lastWrite = Map<String, dynamic>.from(data);
+    revision = lastWrite!['revision'] as int;
+    return this;
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -261,6 +351,8 @@ final class _Metadata implements SnapshotMetadata {
   _Metadata(this.isFromCache);
   @override
   final bool isFromCache;
+  @override
+  bool get hasPendingWrites => false;
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

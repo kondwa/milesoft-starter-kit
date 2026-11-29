@@ -20,6 +20,8 @@ Failure? mapFirebaseAuthFailure(FirebaseAuthException error) {
     'user-not-found' ||
     'wrong-password' ||
     'user-disabled' ||
+    'user-token-expired' ||
+    'invalid-user-token' ||
     'user-mismatch' => AuthFailureReason.invalidCredentials,
     'network-request-failed' => AuthFailureReason.network,
     'too-many-requests' => AuthFailureReason.rateLimited,

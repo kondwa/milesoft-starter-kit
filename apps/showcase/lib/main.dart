@@ -10,12 +10,19 @@ import 'package:showcase/identity/identity_page.dart';
 import 'package:showcase/identity/identity_services.dart';
 import 'package:showcase/l10n/app_localizations.dart';
 
-void main() => runApp(const ShowcaseApp());
+void main() => runApp(
+  const ShowcaseApp(loadIdentityEnvironment: IdentityEnvironment.load),
+);
 
 class ShowcaseApp extends StatefulWidget {
-  const ShowcaseApp({super.key, this.initialRoute});
+  const ShowcaseApp({
+    super.key,
+    this.initialRoute,
+    this.loadIdentityEnvironment,
+  });
 
   final String? initialRoute;
+  final Future<IdentityEnvironment> Function()? loadIdentityEnvironment;
 
   @override
   State<ShowcaseApp> createState() => _ShowcaseAppState();
@@ -24,7 +31,9 @@ class ShowcaseApp extends StatefulWidget {
 class _ShowcaseAppState extends State<ShowcaseApp> {
   final _light = MileSoftTheme.build();
   final _dark = MileSoftTheme.build(brightness: Brightness.dark);
-  ThemeMode _themeMode = ThemeMode.system;
+  ThemeMode _catalogueTheme = ThemeMode.system;
+  ThemeMode? _profileTheme;
+  ThemeMode get _themeMode => _profileTheme ?? _catalogueTheme;
   Future<IdentityServices>? _identity;
 
   late final _router = GoRouter(
@@ -69,12 +78,22 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
   }
 
   Widget _identityPage() => FutureBuilder<IdentityServices>(
-    future: _identity ??= Future.sync(
-      () => IdentityServices.open(IdentityEnvironment.parse()),
-    ),
+    future: _identity ??= Future.sync(() async {
+      final environment =
+          await widget.loadIdentityEnvironment?.call() ??
+          IdentityEnvironment.parse();
+      return IdentityServices.open(environment);
+    }),
     builder: (context, snapshot) {
       final services = snapshot.data;
-      if (services != null) return IdentityPage(services: services);
+      if (services != null) {
+        return IdentityPage(
+          services: services,
+          onProfileTheme: (mode) {
+            if (_profileTheme != mode) setState(() => _profileTheme = mode);
+          },
+        );
+      }
       final copy = AppLocalizations.of(context)!;
       return Scaffold(
         appBar: AppBar(title: Text(copy.identityTitle)),
@@ -111,8 +130,13 @@ class _ShowcaseAppState extends State<ShowcaseApp> {
                     MaterialPageRoute(
                       builder: (context) => ShowcaseCatalogue(
                         themeMode: _themeMode,
-                        onThemeChanged: (mode) =>
-                            setState(() => _themeMode = mode),
+                        onThemeChanged: (mode) => setState(() {
+                          if (_profileTheme != null) {
+                            _profileTheme = mode;
+                          } else {
+                            _catalogueTheme = mode;
+                          }
+                        }),
                       ),
                     ),
                   ),

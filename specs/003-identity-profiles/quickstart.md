@@ -26,16 +26,19 @@ Record Apple and iOS as owner-deferred for this internal release. Local tests ex
 Open **Identity and profile** from the existing showcase. Fake mode is the
 default and keeps all data in memory. Register with a synthetic `.test`
 email and the on-screen demo password. Use **Simulate email verification**
-and **Recover profile** to exercise the missing-profile flow. Fake mode
+to provision and open the profile. If provisioning fails, use **Retry**. Fake mode
 simulates Google sign-in and email delivery. It completes deletion on the
 first status refresh.
 
 Start the loopback Firebase emulators from `backend/firebase` with
 `firebase emulators:start --project demo-milesoft-app-kit --only auth,firestore,functions`.
-From `apps/showcase`, copy `.env.example` to `.env` once, then run
-`flutter run --dart-define-from-file=.env`. Use only demo settings in
-`.env` because Flutter embeds them in the build. For a debug APK, run
-`flutter build apk --debug --no-pub --dart-define-from-file=.env`.
+From `apps/showcase`, copy `.env.example` to `config/showcase.env`, then
+run `flutter run`. For a debug APK, run `flutter build apk --debug --no-pub`.
+The showcase uses flutter_dotenv to load the Git-ignored override asset.
+If the override is absent, the bundled default selects fake mode.
+Only put public client settings in the override because Flutter bundles it.
+Build release artifacts without the local override to retain fake mode.
+Stop and rerun Flutter after adding or replacing the override.
 Use Chrome on the emulator host or an Android debug AVD. The app binds the web
 SDKs to `127.0.0.1` and the Android SDKs to `10.0.2.2`.
 Use the verification link printed by the Auth emulator. The emulator mode
@@ -87,3 +90,66 @@ by giving the exported manifests explicit paths to each other. The
 original workspace manifests remain the inputs for the distribution
 readiness check. An approved distribution channel with all transitive
 versions resolvable remains subject to ADR-002 and ADR-013.
+
+## Live Google verification in the showcase
+
+Use the dedicated nonproduction project `milesoft-appkit-qa`. Enable
+Google and Email/Password in Firebase Authentication. Register Android
+as `africa.milesoft.showcase`, register the signing SHA-1, and authorize
+the hostname used for web testing. Use a Google Play AVD and synthetic
+accounts.
+
+Generate Android and web client options from `apps/showcase`:
+
+```powershell
+flutterfire configure --project=milesoft-appkit-qa --platforms=android,web
+```
+
+Copy `.env.qa.example` to `.env.qa` if you do not already have one.
+Populate the platform API keys and app IDs, messaging sender ID, and
+web auth domain from the generated FlutterFire options.
+For Android, set `MILESOFT_QA_GOOGLE_CLIENT_ID` to the **Web application**
+OAuth client ID from the same project, typically available as a
+client type 3 entry after Google sign-in is configured. Use the public
+client ID only. The generated files and `.env.qa` are Git-ignored.
+The app initializes Firebase explicitly from these bundled client values.
+FlutterFire may re-add the Google Services Gradle plugin when run again.
+Remove those generated plugin lines so standard builds stay independent
+of the QA files.
+
+```powershell
+Copy-Item .env.qa config/showcase.env
+flutter run -d chrome --web-port=8085
+flutter run -d <android-device-id>
+```
+
+If the web origin uses localhost, authorize localhost in the test
+project. The QA client uses Auth and direct Firestore transactions. Create the
+default Cloud Firestore database in the QA project and deploy the
+QA rules from `backend/firebase` after reviewing any existing rules
+for that project:
+
+```powershell
+firebase deploy --config firebase.spark.json --only firestore:rules --project milesoft-appkit-qa
+```
+
+The QA rules allow verified owners to create and edit their own profile
+with server timestamps and revision checks. QA hides self-service
+deletion. To clean up a synthetic account, record its UID, create a
+`deletionJobs/{uid}` marker as an administrator to block access, delete
+the Auth identity and then delete `profiles/{uid}`. Leave the marker
+until any previously issued ID token has expired. Use the Firebase
+console or an authorized administrative tool for this cleanup.
+
+For local regression of the Spark rules, build the existing test
+fixtures and use the Spark config with the demo project:
+
+```powershell
+npm --prefix functions run build
+firebase emulators:exec --config firebase.spark.json --project demo-milesoft-app-kit --only auth,firestore "node --test spark-rules-smoke.cjs"
+```
+
+The existing default Firebase configuration continues to exercise the
+callable-backed lifecycle. Scheduled deletion and receipts are deferred
+for the live Spark showcase, and the original internal v0.3.0 acceptance
+criteria continue to govern that release.

@@ -102,6 +102,11 @@ and live session, and owns timestamps and revisions. Avatar storage and
 product extensions follow the approved v0.3.0 deferral.
 
 
+For the Spark QA showcase, use `FirebaseProfileRepository.firestoreOnly`
+with the dedicated Firestore rules. It creates missing profiles and
+applies revision-checked edits through transactions with server
+timestamps. Keep account cleanup administrative in that configuration.
+
 ## Integration and compatibility
 
 Requires Dart 3.14 or later within Dart 3 and Flutter 3.50 or later.

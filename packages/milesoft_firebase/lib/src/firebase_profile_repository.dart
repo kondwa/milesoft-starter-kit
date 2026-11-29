@@ -17,17 +17,27 @@ final class FirebaseProfileRepository implements ProfileRepository {
     }
   }
 
+  /// Uses direct client transactions with the dedicated Spark Firestore rules.
+  FirebaseProfileRepository.firestoreOnly({
+    required this._firestore,
+    required this._currentScope,
+  }) : _functions = null;
+
   final FirebaseFirestore _firestore;
-  final FirebaseFunctions _functions;
+  final FirebaseFunctions? _functions;
   final ProfileSessionScope? Function() _currentScope;
 
   @override
   Future<Result<Profile>> ensure(ProfileSessionScope scope) =>
-      _call(scope, 'ensureProfile', const {});
+      _functions == null
+      ? _writeProfile(scope)
+      : _call(scope, 'ensureProfile', const {});
 
   @override
   Future<Result<Profile>> save(ProfileSessionScope scope, ProfilePatch patch) =>
-      _call(scope, 'updateProfile', patch.toJson());
+      _functions == null
+      ? _writeProfile(scope, patch: patch)
+      : _call(scope, 'updateProfile', patch.toJson());
 
   @override
   Future<Result<Profile?>> get(ProfileSessionScope scope) =>
@@ -51,7 +61,8 @@ final class FirebaseProfileRepository implements ProfileRepository {
           yield _failure(ProfileFailureReason.staleSession);
           return;
         }
-        if (snapshot.metadata.isFromCache) {
+        if (snapshot.metadata.isFromCache ||
+            snapshot.metadata.hasPendingWrites) {
           yield Failed(Failure(FailureCode.transient));
           continue;
         }
@@ -82,7 +93,7 @@ final class FirebaseProfileRepository implements ProfileRepository {
     String name,
     Map<String, Object> payload,
   ) => _run(scope, () async {
-    final response = await _functions
+    final response = await _functions!
         .httpsCallable(name)
         .call<Object?>(payload);
     final data = response.data;
@@ -90,6 +101,70 @@ final class FirebaseProfileRepository implements ProfileRepository {
       throw const FormatException('Invalid profile response.');
     }
     return _decode(Map<String, Object?>.from(data));
+  });
+
+  Future<Result<Profile>> _writeProfile(
+    ProfileSessionScope scope, {
+    ProfilePatch? patch,
+  }) => _run(scope, () async {
+    final document = _document(scope);
+    final write = await _firestore.runTransaction<Result<Profile?>>((
+      transaction,
+    ) async {
+      if (!_isCurrent(scope)) {
+        return _failure<Profile?>(ProfileFailureReason.staleSession);
+      }
+      final profile = _readSnapshot(await transaction.get(document));
+      if (!_isCurrent(scope)) {
+        return _failure<Profile?>(ProfileFailureReason.staleSession);
+      }
+      if (profile != null && profile.uid != scope.uid) {
+        return _failure<Profile?>(ProfileFailureReason.ownerMismatch);
+      }
+      if (patch == null) {
+        if (profile != null) return Success(profile);
+        transaction.set(document, {
+          'uid': scope.uid,
+          'schemaVersion': Profile.currentSchemaVersion,
+          'displayName': '',
+          'theme': ProfileTheme.system.name,
+          'createdAt': FieldValue.serverTimestamp(),
+          'updatedAt': FieldValue.serverTimestamp(),
+          'revision': 0,
+        });
+      } else {
+        if (profile == null) {
+          return _failure<Profile?>(ProfileFailureReason.missingProfile);
+        }
+        if (profile.revision != patch.expectedRevision) {
+          return _failure<Profile?>(ProfileFailureReason.conflict);
+        }
+        transaction.update(document, {
+          if (patch.displayName case final String name) 'displayName': name,
+          if (patch.theme case final ProfileTheme theme) 'theme': theme.name,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'revision': patch.expectedRevision + 1,
+        });
+      }
+      return const Success(null);
+    });
+    if (write case Failed<Profile?>(:final failure)) {
+      throw _ProfileWriteFailure(ProfileFailureReason.fromFailure(failure)!);
+    }
+    if (write case Success<Profile?>(value: final Profile existing)) {
+      return existing;
+    }
+    if (!_isCurrent(scope)) {
+      throw const _ProfileWriteFailure(ProfileFailureReason.staleSession);
+    }
+    final snapshot = await document.get(
+      const GetOptions(source: Source.server),
+    );
+    final confirmed = _readSnapshot(snapshot);
+    if (confirmed == null || snapshot.metadata.hasPendingWrites) {
+      throw const _ProfileWriteFailure(ProfileFailureReason.notConfirmed);
+    }
+    return confirmed;
   });
 
   Future<Result<T>> _run<T extends Profile?>(
@@ -113,6 +188,10 @@ final class FirebaseProfileRepository implements ProfileRepository {
       final failure = _mapError(error);
       if (failure == null) rethrow;
       return Failed(failure);
+    } on _ProfileWriteFailure catch (error) {
+      return _failure(
+        _isCurrent(scope) ? error.reason : ProfileFailureReason.staleSession,
+      );
     } on FormatException {
       return _failure(
         _isCurrent(scope)
@@ -175,4 +254,10 @@ final class FirebaseProfileRepository implements ProfileRepository {
       _ => null,
     };
   }
+}
+
+final class _ProfileWriteFailure implements Exception {
+  const _ProfileWriteFailure(this.reason);
+
+  final ProfileFailureReason reason;
 }

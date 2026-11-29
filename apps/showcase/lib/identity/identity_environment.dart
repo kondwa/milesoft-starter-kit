@@ -1,34 +1,67 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
 final class IdentityEnvironment {
-  const IdentityEnvironment._(this.isEmulator, this.privacy, this.terms);
+  const IdentityEnvironment._(
+    this.mode,
+    this.privacy,
+    this.terms,
+    this._values,
+  );
 
+  static const qaProjectId = 'milesoft-appkit-qa';
   static const projectId = 'demo-milesoft-app-kit';
-  static const fromBuild = String.fromEnvironment(
-    'MILESOFT_IDENTITY_MODE',
-    defaultValue: 'fake',
-  );
-  static const projectFromBuild = String.fromEnvironment(
-    'MILESOFT_FIREBASE_PROJECT_ID',
-  );
-
-  final bool isEmulator;
+  final String mode;
+  bool get isFake => mode == 'fake';
+  bool get isEmulator => mode == 'emulator';
+  bool get isQa => mode == 'qa';
   final Uri? privacy;
   final Uri? terms;
 
+  final Map<String, String> _values;
+
+  String value(String key) => _values[key] ?? '';
+
+  static Future<IdentityEnvironment> load() async {
+    final settings = DotEnv();
+    await settings.load(
+      fileName: 'config/default.env',
+      overrideWithFiles: ['config/showcase.env'],
+      isOptional: true,
+    );
+    return fromValues(settings.env);
+  }
+
+  static IdentityEnvironment fromValues(Map<String, String> values) => parse(
+    mode: values['MILESOFT_IDENTITY_MODE'] ?? 'fake',
+    project: values['MILESOFT_FIREBASE_PROJECT_ID'] ?? '',
+    privacy: values['MILESOFT_PRIVACY_URL'] ?? '',
+    terms: values['MILESOFT_TERMS_URL'] ?? '',
+    values: values,
+  );
+
   static IdentityEnvironment parse({
-    String mode = fromBuild,
-    String project = projectFromBuild,
-    String privacy = const String.fromEnvironment('MILESOFT_PRIVACY_URL'),
-    String terms = const String.fromEnvironment('MILESOFT_TERMS_URL'),
+    String mode = 'fake',
+    String project = '',
+    String privacy = '',
+    String terms = '',
+    Map<String, String> values = const {},
   }) {
-    if (mode != 'fake' && (mode != 'emulator' || project != projectId)) {
+    final validMode = switch (mode) {
+      'fake' => true,
+      'emulator' => project == projectId,
+      'qa' => project == qaProjectId,
+      _ => false,
+    };
+    if (!validMode) {
       throw ArgumentError(
-        'Use fake mode or explicitly select the showcase demo project.',
+        'Select fake mode or the matching demo or QA project.',
       );
     }
     return IdentityEnvironment._(
-      mode == 'emulator',
+      mode,
       _legalUrl(privacy),
       _legalUrl(terms),
+      Map.unmodifiable(values),
     );
   }
 
