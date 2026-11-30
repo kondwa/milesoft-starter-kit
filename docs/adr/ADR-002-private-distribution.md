@@ -12,6 +12,7 @@ workspace without overrides. Record the resolved lockfile and public API
 smoke test as release evidence.
 
 Use the package-specific MIT licences approved in ADR-013 and retain
-applicable dependency notices. Independent distribution review, successful
-consumer verification and explicit publication authorization remain release
-conditions.
+applicable dependency notices. [Owner self-review](solo-maintainer-release-governance.md#internal-self-review)
+is sufficient for internal OnePub use. External distribution requires
+independent review. Successful consumer verification and explicit
+publication authorization remain release conditions.

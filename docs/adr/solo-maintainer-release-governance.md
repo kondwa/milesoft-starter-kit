@@ -8,17 +8,34 @@ The starter kit currently has one maintainer. GitHub requires one approving revi
 
 ## Decision
 
-- For internal, non-production Phase 0 and Phase 1 releases, allow the project owner to record a consolidated version-bound self-review when an independent reviewer is unavailable. Identify the owner, release version, source revisions and supporting PR, CI and acceptance evidence, unresolved findings and disposition. Reassess material changes to scope or evidence.
+- For internal, non-production pre-1.0 releases, allow the project owner to record a consolidated version-bound self-review. Identify the owner, release version, source revisions and supporting PR, CI and acceptance evidence, unresolved findings and disposition. Reassess material changes to scope or evidence.
 - Require a separate licence finding in the review record for added or changed third-party dependencies. Record when there are no dependency changes. Unknown or incompatible terms remain a release blocker until the owner records their disposition.
 - Keep PRs into `main`, the required **Phase 0 quality** check from GitHub Actions and administrator enforcement. Preserve all required tests, builds, scans and acceptance criteria. Keep the controlled failing-check demonstration and subsequent passing cleanup run. An owner self-review is recorded as such in the PR and release evidence.
-- Retain independent review for changes to security or access controls, credential handling, payment or entitlement integrity, production deployment, and external distribution or licensing policy. When that review is unavailable, hold the affected release.
+- For public beta, external distribution and production releases, require independent review of applicable changes to security and access controls, credential handling, payment or entitlement integrity, deployment, distribution and licensing policy. Hold the affected release if the required review is unavailable.
 - Require the owner to authorize each release against its exact source SHA. Tagging, publication and deployment require separate authorization. External distribution remains subject to ADR-002, ADR-013 and the applicable consumer verification.
+
+## Internal self-review
+
+The owner approved this policy on 2026-11-30 for Phase 2 and subsequent
+internal pre-1.0 releases. Independent review is optional for these
+releases, including changes to security and access controls, credential
+handling, and private OnePub distribution to the internal development
+audience. The owner records a consolidated self-review for each
+candidate. There is no cumulative independent-review requirement at
+the end of internal development. Public beta, external distribution
+and production reviews are triggered by their release class.
+
+Owner self-review increases the risk of missed defects. Keep required
+CI, effective merge controls, applicable security and licence evidence,
+finding dispositions, and explicit release authorization against the
+exact source SHA. Apply applicable legal obligations and release-class
+security and payment integrity gates.
 
 ## Adoption and verification
 
 In GitHub **Settings → Branches**, edit the classic rule for `main`. Keep **Require a pull request before merging** enabled and turn off its **Require approvals** option. Keep **Require status checks to pass before merging**, **Phase 0 quality** from GitHub Actions, **Require branches to be up to date before merging**, conversation resolution and **Do not allow bypassing the above settings**. Keep force pushes and branch deletion disabled. [GitHub branch protection settings](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule)
 
-The classic approval setting applies to the whole branch. The owner must enforce the independent-review requirement for the excluded changes before merging them. Record the eligible self-review in the consolidated release report, then link it from the acceptance record. If independent review must be enforced by GitHub for the excluded changes, agree a scoped enforcement mechanism before disabling the branch-wide approval option.
+The classic approval setting applies to the whole branch. The owner must enforce the independent-review requirement for changes subject to the applicable public, external distribution or production release gate. Record the eligible self-review in the consolidated release report, then link it from the acceptance record. If independent review must be enforced by GitHub for the excluded changes, agree a scoped enforcement mechanism before disabling the branch-wide approval option.
 
 Verify the saved classic protection and active rulesets, then demonstrate that a failed mandatory check blocks a normal merge without bypass. Record the owner review only after the candidate's applicable acceptance evidence is complete.
 
