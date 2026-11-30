@@ -845,3 +845,16 @@ normalization.
 T022 remains open for independent review of access controls, credential
 handling and distribution, required CI on the follow-up candidate, and
 an owner decision bound to that exact source revision.
+
+### Internal owner self-review amendment — 2026-11-30
+
+The owner removed the independent-review requirement for internal
+development releases. Phase 2 can use the owner's version-bound
+self-review under the [amended governance](../../docs/adr/solo-maintainer-release-governance.md#internal-self-review).
+The post-merge reviewer comments remain supporting evidence.
+
+PR #10 passed the required Quality and GitGuardian checks. Its tested
+tree matches merge commit 5d348987a82ede66d247204095e015be38179696.
+The OnePub consumer verification remains complete. T022 still requires
+disposition of the historical QA API-key finding, the owner's documented
+review, and explicit release authorization for the exact candidate SHA.
