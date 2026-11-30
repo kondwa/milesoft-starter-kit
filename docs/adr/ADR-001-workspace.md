@@ -16,7 +16,7 @@ Keep credentials, signing material, production data and secret-bearing configura
 
 Separate package resolution would require multiple lockfiles and make the integration harder to reproduce. Shared resolution surfaces SDK or package version incompatibilities in a single solve.
 
-ADR-002 remains pending for private package distribution and external consumer validation. [ADR-013](ADR-013-package-licensing.md) approves MIT for the five MileSoft Dart and Flutter packages.
+[ADR-002](ADR-002-private-distribution.md) records OnePub as the private distribution target. External consumer validation remains pending. [ADR-013](ADR-013-package-licensing.md) approves MIT for the five MileSoft Dart and Flutter packages.
 
 [Owner approval and research](../../specs/001-project-foundation/research.md#adr-001--workspace)
 

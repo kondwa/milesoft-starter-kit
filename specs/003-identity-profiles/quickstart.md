@@ -7,7 +7,7 @@ These are planned commands and results. The Phase 2 packages, config and scripts
 1. Run `flutter pub get --enforce-lockfile`, `dart pub workspace list`, `dart analyze --fatal-infos packages apps/showcase/lib apps/showcase/test tool`, and the workspace boundary checker and fixture suite. Format tracked Dart sources and run core/auth/profile domain tests and Flutter widget/Cubit suites.
 2. In 02.12, validate Auth-only startup from backend/firebase with `firebase emulators:exec --project demo-milesoft-app-kit --only auth "node auth-emulator-smoke.cjs"`. For 02.13–02.14, from packages/milesoft_firebase run `firebase emulators:exec --config ../../backend/firebase/firebase.json --project demo-milesoft-app-kit --only auth "flutter test --no-pub test/firebase_auth_test.dart"`. Substitute `test/email_actions_test.dart` for 02.14. Both host suites use loopback Auth on port 9099. In 02.19 and later, from backend/firebase/functions run `npm ci`, `npm run lint` and `npm run build`. From backend/firebase run `firebase emulators:exec --project demo-milesoft-app-kit --only auth,firestore,functions "npm --prefix functions run test:emulator"` once scripts exist. On Windows, use `--inspect-functions 9229` if standard Functions workers fail to load. The suite also runs handler transactions directly and in parallel against Firestore, including when callable transport is serialized in debug mode. Use web host 127.0.0.1 or Android AVD host 10.0.2.2, Auth 9099, Firestore 8080 and Functions 5001. Set the same project ID across app, CLI and Admin SDK, bind all enabled services before use and scope cleartext to debug.
 3. From apps/showcase run `flutter test --no-pub`, `flutter build apk --debug --no-pub`, and `flutter build web --no-pub`. Launch on both targets. Default fake mode must work without Firebase access. Validate emulator mode with the [showcase demo .env setup](#showcase-identity). Reject missing or mismatched configuration.
-4. Test independent host consumption with a temporary app outside the workspace and explicit local package paths, no dependency overrides. Prove SDK-free domain imports with a Dart compilation check using Flutter workspace resolution. The packages include Flutter presentation dependencies, so verify full package consumption from a standalone Flutter host. Verify public entry points and no private imports. Report publication dry runs inapplicable while packages use publish_to: none. Check dependency licences, notices, vulnerability scans and actual required remote CI.
+4. Verify SDK-free domain imports through workspace resolution. Run the standalone OnePub check below against the approved release versions. Record package dry runs, dependency licences and notices, vulnerability scans and actual required CI.
 
 ## Verification matrix
 
@@ -77,19 +77,29 @@ Firebase Auth and receipt possession independent.
 
 ## Standalone package resolution
 
-For the 02.25 check, create a Flutter host outside the repository and
-declare explicit local paths to the five MileSoft packages (Core, UI,
-Auth, Profile and Firebase). Run `flutter pub get` without dependency
-overrides. Pub currently rejects this setup because the package
-manifests declare versioned hosted dependencies for their private
-transitive MileSoft packages. Workspace resolution satisfies those
-dependencies inside this repository.
+Once authorized releases are available on OnePub, authenticate with the
+approved account and create a new Flutter host outside this workspace.
+Declare the private registry explicitly in the host's pubspec.
 
-A local source export can exercise the libraries from a separate host
-by giving the exported manifests explicit paths to each other. The
-original workspace manifests remain the inputs for the distribution
-readiness check. An approved distribution channel with all transitive
-versions resolvable remains subject to ADR-002 and ADR-013.
+```yaml
+dependencies:
+  flutter:
+    sdk: flutter
+  milesoft_firebase:
+    hosted: https://onepub.dev/api/nnghuhnofl/
+    version: 0.1.0
+```
+
+Declare any other MileSoft package you import directly with the same hosted
+source. Use an empty Pub cache and run `flutter pub get` without overrides.
+Verify the MileSoft package versions and hosted URLs in `pubspec.lock`.
+Compile or test imports of the public libraries used by the consumer.
+The earlier disposable path export remains local integration evidence.
+
+Resolve and verify Core and UI before Auth and Profile, then Firebase.
+Confirm each version and its licence files before approving any upload.
+If a version is already published, verify its exact contents and select
+an approved new version for changed artifacts.
 
 ## Live Google verification in the showcase
 

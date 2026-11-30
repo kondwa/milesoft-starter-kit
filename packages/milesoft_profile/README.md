@@ -66,6 +66,6 @@ Verify the transformation on isolated data before switching the host.
 For rollback, restore compatible client and server versions together.
 Preserve accepted deletion jobs and receipts across a rollback.
 
-Version 0.1.0 is independently versioned and private (`publish_to: none`).
+Version 0.1.0 is independently versioned and configured for the private OnePub registry.
 Distribution and package licensing require owner approval under ADR-002
 and ADR-013. See the [changelog](CHANGELOG.md).
